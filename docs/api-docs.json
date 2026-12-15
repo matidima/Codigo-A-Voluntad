@@ -1,0 +1,6019 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API Codigo a Voluntad",
+    "description": "Una plataforma de código libre que tiene como finalidad ser un punto de encuentro entre, por un lado, colectivos (fundaciones, ONGs, asambleas, comunidades, organizaciones territoriales, etc.) que necesitan producir software de clase profesional pero no cuentan con los recursos económicos para costearlo, y personas colaboradoras, que buscan realizar contribuciones a estas organizaciones en forma de mano de obra y asesoramiento sobre desarrollo de software.",
+    "version": "2.1.0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost:{puerto}",
+      "description": "Local",
+      "variables": {
+        "puerto": {
+          "default": "3000",
+          "description": "Valor de SERVER_PORT en el .env (3000 si no está definido)"
+        }
+      }
+    },
+    {
+      "url": "http://tpdds-codigoavoluntad.northcentralus.cloudapp.azure.com:3000",
+      "description": "Distribuido"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Health Check"
+    },
+    {
+      "name": "Habilidades"
+    },
+    {
+      "name": "Colectivos"
+    },
+    {
+      "name": "Colaboradoras"
+    },
+    {
+      "name": "Proyectos"
+    },
+    {
+      "name": "Perfiles"
+    },
+    {
+      "name": "Logros"
+    },
+    {
+      "name": "Colaboraciones"
+    },
+    {
+      "name": "Postulaciones",
+      "description": "Flujo de postulación: la persona se postula a un perfil y el colectivo la acepta (crea la colaboración) o la rechaza."
+    },
+    {
+      "name": "Búsquedas"
+    },
+    {
+      "name": "Mensajes"
+    },
+    {
+      "name": "Notificaciones"
+    },
+    {
+      "name": "Denuncias"
+    },
+    {
+      "name": "Valoraciones"
+    },
+    {
+      "name": "Estadísticas",
+      "description": "Métricas agregadas de la plataforma."
+    },
+    {
+      "name": "Reportes",
+      "description": "Reportes de problemas en la plataforma"
+    },
+    {
+      "name": "Preferencias",
+      "description": "Preferencias de la cuenta que hace el pedido"
+    }
+  ],
+  "components": {
+    "schemas": {
+      "OpcionAccesibilidad": {
+        "type": "string",
+        "enum": ["graficos", "iconos", "bordes", "animaciones", "texto"],
+        "description": "graficos: texturas y cantidades en los gráficos · iconos: íconos en errores y estados · bordes: borde propio en cada estado · animaciones: menos animaciones · texto: texto 25% más grande"
+      },
+      "PreferenciasAccesibilidad": {
+        "type": "object",
+        "required": ["opciones"],
+        "properties": {
+          "opciones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpcionAccesibilidad"
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "description": "Formato estándar de error. Los códigos salen de `errorCatalog.js`.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "example": "ERR-VAL-101"
+          },
+          "message": {
+            "type": "string",
+            "example": "El título del proyecto es requerido"
+          }
+        }
+      },
+      "EstadoDenuncia": {
+        "type": "string",
+        "enum": ["pendiente", "en_revision", "resuelta", "descartada"],
+        "description": "Estado de la denuncia."
+      },
+      "DenunciaInput": {
+        "type": "object",
+        "required": ["descripcion"],
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "example": "Incumplimiento reiterado de acuerdos y destrato en reuniones de equipo."
+          }
+        }
+      },
+      "Denuncia": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a8"
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "Incumplimiento reiterado de acuerdos y destrato en reuniones de equipo."
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-31T03:30:00.000Z"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoDenuncia"
+          },
+          "colaboracionId": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a7"
+          }
+        }
+      },
+      "DenunciaAdmin": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a8"
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "Incumplimiento reiterado de acuerdos y destrato en reuniones de equipo."
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-10-31T03:30:00.000Z"
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoDenuncia"
+          },
+          "colaboracionId": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a7"
+          },
+          "colectivoId": {
+            "type": "string",
+            "example": "6acfd66064d02459ba8dc695"
+          },
+          "colectivoNombre": {
+            "type": "string",
+            "example": "Fundación Ejemplo"
+          }
+        }
+      },
+      "DenunciaEstadoInput": {
+        "type": "object",
+        "required": ["estado"],
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": ["en_revision", "resuelta", "descartada"],
+            "example": "en_revision"
+          }
+        }
+      },
+      "TipoColectivo": {
+        "type": "string",
+        "enum": ["fundacion", "ong", "asociacion barrial", "asamblea"],
+        "description": "Tipo de colectivo."
+      },
+      "Ubicacion": {
+        "type": "string",
+        "description": "Ubicación en minúsculas y sin tildes: argentina, caba o una de las 23 provincias.",
+        "enum": [
+          "argentina",
+          "caba",
+          "buenos aires",
+          "catamarca",
+          "chaco",
+          "chubut",
+          "cordoba",
+          "corrientes",
+          "entre rios",
+          "formosa",
+          "jujuy",
+          "la pampa",
+          "la rioja",
+          "mendoza",
+          "misiones",
+          "neuquen",
+          "rio negro",
+          "salta",
+          "san juan",
+          "san luis",
+          "santa cruz",
+          "santa fe",
+          "santiago del estero",
+          "tierra del fuego",
+          "tucuman"
+        ],
+        "example": "caba"
+      },
+      "TipoDeCompromiso": {
+        "type": "string",
+        "enum": ["total", "semanal", "mensual"],
+        "description": "Cómo se miden las horas de dedicación."
+      },
+      "ModalidadColaboracion": {
+        "type": "string",
+        "enum": ["gratuita", "incentivo_economico", "contratacion_eventual"],
+        "description": "Modalidad de la colaboración."
+      },
+      "TipoMedioDeContacto": {
+        "type": "string",
+        "enum": ["email", "whatsapp", "sms"],
+        "description": "Tipo de medio de contacto (se acepta en mayúsculas o minúsculas)."
+      },
+      "HabilidadInput": {
+        "type": "object",
+        "required": ["titulo", "descripcion"],
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "example": "Desarrollo Web React"
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "Desarrollo de interfaces con React."
+          }
+        }
+      },
+      "Habilidad": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador de la habilidad."
+          },
+          "titulo": {
+            "type": "string",
+            "example": "Desarrollo Web React"
+          },
+          "codigo": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Título normalizado en snake_case. Ojo: los números se separan (\"Testing E2E\" → `testing_e_2_e`).",
+            "example": "desarrollo_web_react"
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "Desarrollo de interfaces con React."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "HabilidadCreada": {
+        "type": "object",
+        "description": "Respuesta del alta: devuelve `id` en lugar de `_id`.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador de la habilidad."
+          },
+          "titulo": {
+            "type": "string",
+            "example": "Desarrollo Web React"
+          },
+          "codigo": {
+            "type": "string",
+            "example": "desarrollo_web_react"
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "Desarrollo de interfaces con React."
+          }
+        }
+      },
+      "ColectivoInput": {
+        "type": "object",
+        "required": ["nombre", "descripcion", "ubicacion", "tipoDeColectivo"],
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "description": "Nombre único del colectivo.",
+            "example": "Colectivo Ambiental CABA"
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "Promovemos el cuidado del ambiente en la Ciudad."
+          },
+          "ubicacion": {
+            "$ref": "#/components/schemas/Ubicacion",
+            "description": "Hoy es obligatoria: si falta, la base de datos rechaza el alta."
+          },
+          "tipoDeColectivo": {
+            "$ref": "#/components/schemas/TipoColectivo"
+          },
+          "redesSociales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedSocial"
+            },
+            "description": "Enlaces a redes sociales del colectivo (opcional). No se permiten tipos repetidos.",
+            "example": [
+              {
+                "tipo": "instagram",
+                "url": "https://instagram.com/colectivoambiental"
+              }
+            ]
+          }
+        }
+      },
+      "Colectivo": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador del colectivo."
+          },
+          "nombre": {
+            "type": "string",
+            "example": "Colectivo Ambiental CABA"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "ubicacion": {
+            "$ref": "#/components/schemas/Ubicacion"
+          },
+          "tipoDeColectivo": {
+            "$ref": "#/components/schemas/TipoColectivo"
+          },
+          "proyectos": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            },
+            "description": "Ids de los proyectos del colectivo."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "redesSociales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedSocial"
+            },
+            "description": "Enlaces a redes sociales públicas del colectivo.",
+            "example": [
+              {
+                "tipo": "instagram",
+                "url": "https://instagram.com/colectivoambiental"
+              }
+            ]
+          },
+          "fotoSubida": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Cuándo subió su foto (null = no tiene). La imagen está en GET …/:id/foto"
+          }
+        }
+      },
+      "MedioDeContacto": {
+        "type": "object",
+        "required": ["tipo", "valor"],
+        "description": "Para email, `valor` debe ser un email válido; para sms y whatsapp, 10 dígitos sin espacios ni símbolos.",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoMedioDeContacto"
+          },
+          "valor": {
+            "type": "string",
+            "example": "ana@mail.com"
+          }
+        }
+      },
+      "PersonaColaboradoraInput": {
+        "type": "object",
+        "required": ["nombreFantasia", "git", "habilidades", "presentacion"],
+        "properties": {
+          "nombreFantasia": {
+            "type": "string",
+            "example": "DevNeko"
+          },
+          "git": {
+            "type": "string",
+            "description": "Cuenta de GitHub o GitLab.",
+            "example": "https://github.com/devneko"
+          },
+          "nombre": {
+            "type": "string",
+            "example": "Lucía"
+          },
+          "apellido": {
+            "type": "string",
+            "example": "Gómez"
+          },
+          "habilidades": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "desarrollo_web_react"
+            },
+            "description": "Códigos de habilidades existentes."
+          },
+          "pronombres": {
+            "type": "string",
+            "example": "ella"
+          },
+          "presentacion": {
+            "type": "string",
+            "example": "Desarrolladora front interesada en proyectos comunitarios."
+          },
+          "contactos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedioDeContacto"
+            },
+            "description": "Medios de contacto internos (cero o más). No se muestran públicamente."
+          },
+          "bloquearMensajeInterno": {
+            "type": "boolean",
+            "default": false,
+            "description": "Si es true, los colectivos no pueden enviarle mensajes internos."
+          },
+          "redesSociales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedSocial"
+            },
+            "description": "Enlaces a redes sociales (opcional). No se permiten tipos repetidos.",
+            "example": [
+              {
+                "tipo": "github",
+                "url": "https://github.com/devneko"
+              },
+              {
+                "tipo": "linkedin",
+                "url": "https://linkedin.com/in/devneko"
+              }
+            ]
+          },
+          "foto": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL (http/https) de la foto de perfil. `null` la borra.",
+            "example": "https://imagenes.test/devneko.jpg"
+          },
+          "sitioWeb": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL (http/https) de su sitio personal o portfolio. `null` lo borra.",
+            "example": "https://devneko.dev"
+          }
+        }
+      },
+      "PersonaColaboradora": {
+        "type": "object",
+        "description": "Vista pública: nunca incluye `contactos` (ver `GET /colaboradoras/{id}/contactos`).",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador de la persona colaboradora."
+          },
+          "nombreFantasia": {
+            "type": "string",
+            "example": "DevNeko"
+          },
+          "git": {
+            "type": "string"
+          },
+          "nombre": {
+            "type": "string",
+            "nullable": true
+          },
+          "apellido": {
+            "type": "string",
+            "nullable": true
+          },
+          "habilidades": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            },
+            "description": "Ids de sus habilidades."
+          },
+          "pronombres": {
+            "type": "string",
+            "nullable": true
+          },
+          "presentacion": {
+            "type": "string",
+            "nullable": true
+          },
+          "bloquearMensajeInterno": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "redesSociales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedSocial"
+            },
+            "description": "Enlaces a redes sociales públicas de la colaboradora.",
+            "example": [
+              {
+                "tipo": "github",
+                "url": "https://github.com/devneko"
+              }
+            ]
+          },
+          "foto": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL (http/https) de la foto de perfil. `null` la borra.",
+            "example": "https://imagenes.test/devneko.jpg"
+          },
+          "sitioWeb": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL (http/https) de su sitio personal o portfolio. `null` lo borra.",
+            "example": "https://devneko.dev"
+          },
+          "fotoSubida": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Cuándo subió su foto (null = no tiene). La imagen está en GET …/:id/foto"
+          }
+        }
+      },
+      "PersonaColaboradoraCreada": {
+        "type": "object",
+        "description": "Respuesta del alta: devuelve `id`, las habilidades completas y sus contactos.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador de la persona colaboradora."
+          },
+          "nombreFantasia": {
+            "type": "string"
+          },
+          "git": {
+            "type": "string"
+          },
+          "habilidades": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Habilidad"
+            }
+          },
+          "contactos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MedioDeContacto"
+            }
+          },
+          "bloquearMensajeInterno": {
+            "type": "boolean"
+          },
+          "redesSociales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedSocial"
+            },
+            "description": "Enlaces a redes sociales.",
+            "example": [
+              {
+                "tipo": "github",
+                "url": "https://github.com/devneko"
+              }
+            ]
+          },
+          "foto": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL (http/https) de la foto de perfil. `null` la borra.",
+            "example": "https://imagenes.test/devneko.jpg"
+          },
+          "sitioWeb": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL (http/https) de su sitio personal o portfolio. `null` lo borra.",
+            "example": "https://devneko.dev"
+          }
+        }
+      },
+      "PerfilInput": {
+        "type": "object",
+        "required": [
+          "descripcion",
+          "habilidadesRequeridas",
+          "habilidadesOpcionales",
+          "horas",
+          "tipoDeCompromiso",
+          "modalidadDeColaboracion"
+        ],
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "example": "Tester"
+          },
+          "habilidadesRequeridas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "testing_e_2_e"
+            },
+            "minItems": 1,
+            "description": "Códigos de habilidades obligatorias."
+          },
+          "habilidadesOpcionales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "desarrollo_web_react"
+            },
+            "minItems": 1,
+            "description": "Códigos de habilidades opcionales."
+          },
+          "horas": {
+            "type": "number",
+            "example": 5
+          },
+          "tipoDeCompromiso": {
+            "$ref": "#/components/schemas/TipoDeCompromiso"
+          },
+          "modalidadDeColaboracion": {
+            "$ref": "#/components/schemas/ModalidadColaboracion"
+          }
+        }
+      },
+      "Perfil": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador del perfil."
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "Tester"
+          },
+          "habilidadesRequeridas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            },
+            "description": "Ids de habilidades obligatorias."
+          },
+          "habilidadesOpcionales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            },
+            "description": "Ids de habilidades opcionales."
+          },
+          "horas": {
+            "type": "number",
+            "example": 5
+          },
+          "tipoDeCompromiso": {
+            "$ref": "#/components/schemas/TipoDeCompromiso"
+          },
+          "modalidadDeColaboracion": {
+            "$ref": "#/components/schemas/ModalidadColaboracion"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "LogroInput": {
+        "type": "object",
+        "required": ["descripcion", "porcentaje", "urlCodigoFuente"],
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "example": "MVP publicado"
+          },
+          "porcentaje": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Porcentaje de concreción que aporta. La suma de los logros del proyecto no puede superar 100.",
+            "example": 40
+          },
+          "urlCodigoFuente": {
+            "type": "string",
+            "format": "uri",
+            "description": "Enlace al código fuente (público).",
+            "example": "https://github.com/colectivo/proyecto"
+          }
+        }
+      },
+      "Logro": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador del logro."
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "MVP publicado"
+          },
+          "porcentaje": {
+            "type": "number",
+            "example": 40
+          },
+          "urlCodigoFuente": {
+            "type": "string",
+            "example": "https://github.com/colectivo/proyecto"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "ProyectoInput": {
+        "type": "object",
+        "required": ["titulo", "descripcion", "perfiles", "colectivo", "urlSistema"],
+        "properties": {
+          "titulo": {
+            "type": "string",
+            "description": "No puede repetirse dentro del mismo colectivo.",
+            "example": "Plataforma de Donaciones"
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "App web para gestionar entregas de alimentos."
+          },
+          "perfiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PerfilInput"
+            },
+            "minItems": 1
+          },
+          "colectivo": {
+            "type": "string",
+            "description": "Nombre del colectivo dueño del proyecto.",
+            "example": "Colectivo Ambiental CABA"
+          },
+          "urlSistema": {
+            "type": "string",
+            "format": "uri",
+            "description": "Enlace al sistema en funcionamiento.",
+            "example": "https://donaciones.org"
+          },
+          "urlDonaciones": {
+            "type": "string",
+            "format": "uri",
+            "description": "Enlace externo para recibir contribuciones económicas (con protocolo HTTP o HTTPS).",
+            "example": "https://cafecito.app/mi-proyecto",
+            "nullable": true
+          },
+          "fechaCierre": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-03-31T23:59:59.000Z",
+            "description": "Opcional. Fecha en la que el proyecto se finaliza automáticamente."
+          },
+          "fechaLimiteBusqueda": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2027-01-31T23:59:59.000Z",
+            "description": "Opcional. Fecha límite para recibir postulaciones."
+          }
+        }
+      },
+      "Proyecto": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador del proyecto."
+          },
+          "titulo": {
+            "type": "string",
+            "example": "Plataforma de Donaciones"
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "perfiles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Perfil"
+            }
+          },
+          "colectivo": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id del colectivo."
+          },
+          "urlSistema": {
+            "type": "string",
+            "example": "https://donaciones.org"
+          },
+          "logros": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Logro"
+            }
+          },
+          "finalizado": {
+            "type": "boolean",
+            "example": false
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "urlDonaciones": {
+            "type": "string",
+            "format": "uri",
+            "description": "Enlace externo para recibir contribuciones económicas.",
+            "example": "https://cafecito.app/mi-proyecto",
+            "nullable": true
+          },
+          "fechaCierre": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Fecha de cierre automático. Un proceso programado (cada minuto) marca el proyecto como `finalizado` cuando se alcanza."
+          },
+          "fechaLimiteBusqueda": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Fecha límite para postularse. Pasada esta fecha, `POST …/postulaciones` responde `ERR-EST-1006`."
+          },
+          "busquedaCerrada": {
+            "type": "boolean",
+            "example": false,
+            "description": "Si es `true`, el proyecto no admite nuevas postulaciones (`ERR-EST-1006`)."
+          }
+        }
+      },
+      "Colaboracion": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador de la colaboración."
+          },
+          "personaColaboradora": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PersonaColaboradora"
+              }
+            ],
+            "nullable": true,
+            "description": "`null` si la colaboración es anónima."
+          },
+          "proyecto": {
+            "$ref": "#/components/schemas/Proyecto"
+          },
+          "anonima": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "perfil": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id del perfil del proyecto al que corresponde la colaboración."
+          },
+          "activo": {
+            "type": "boolean",
+            "example": true,
+            "description": "`false` si la colaboración fue dada de baja (baja lógica)."
+          },
+          "fechaBaja": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Fecha de la baja. Solo existe si `activo` es `false`."
+          },
+          "bajaPor": {
+            "type": "string",
+            "enum": ["persona", "colectivo"],
+            "nullable": true,
+            "description": "Quién originó la baja (si se registró)."
+          }
+        }
+      },
+      "MensajeInput": {
+        "type": "object",
+        "required": ["personaColaboradoraId", "texto"],
+        "properties": {
+          "personaColaboradoraId": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2"
+          },
+          "texto": {
+            "type": "string",
+            "example": "¡Hola! Tu perfil encaja con nuestro proyecto."
+          }
+        }
+      },
+      "MensajeEnviado": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador del mensaje."
+          },
+          "personaColaboradora": {
+            "type": "string",
+            "description": "Nombre de fantasía de la destinataria.",
+            "example": "DevNeko"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MensajeRecibido": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true,
+            "description": "Identificador del mensaje."
+          },
+          "colectivo": {
+            "type": "string",
+            "description": "Nombre del colectivo que lo envió.",
+            "example": "Colectivo Ambiental CABA"
+          },
+          "texto": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PerfilUpdate": {
+        "type": "object",
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "example": "Tester"
+          },
+          "habilidadesRequeridas": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "testing_e_2_e"
+            },
+            "minItems": 1,
+            "description": "Códigos de habilidades obligatorias."
+          },
+          "habilidadesOpcionales": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "desarrollo_web_react"
+            },
+            "minItems": 1,
+            "description": "Códigos de habilidades opcionales."
+          },
+          "horas": {
+            "type": "number",
+            "example": 5
+          },
+          "tipoDeCompromiso": {
+            "$ref": "#/components/schemas/TipoDeCompromiso"
+          },
+          "modalidadDeColaboracion": {
+            "$ref": "#/components/schemas/ModalidadColaboracion"
+          }
+        },
+        "description": "Todos los campos son opcionales, pero tiene que venir al menos uno.",
+        "minProperties": 1
+      },
+      "LogroUpdate": {
+        "type": "object",
+        "properties": {
+          "descripcion": {
+            "type": "string",
+            "example": "MVP publicado"
+          },
+          "porcentaje": {
+            "type": "number",
+            "exclusiveMinimum": true,
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Porcentaje de concreción que aporta. La suma de los logros del proyecto no puede superar 100.",
+            "example": 40
+          },
+          "urlCodigoFuente": {
+            "type": "string",
+            "format": "uri",
+            "description": "Enlace al código fuente (público).",
+            "example": "https://github.com/colectivo/proyecto"
+          }
+        },
+        "description": "Todos los campos son opcionales. Los que vienen se validan igual que en el alta."
+      },
+      "TipoRedSocial": {
+        "type": "string",
+        "enum": ["instagram", "linkedin", "github", "facebook", "x", "youtube", "tiktok"],
+        "description": "Plataforma a la que pertenece el enlace de la red social (se acepta en mayúsculas o minúsculas)."
+      },
+      "RedSocial": {
+        "type": "object",
+        "required": ["tipo", "url"],
+        "description": "Enlace a red social embebido. Requiere protocolo HTTP o HTTPS.",
+        "properties": {
+          "tipo": {
+            "$ref": "#/components/schemas/TipoRedSocial"
+          },
+          "url": {
+            "type": "string",
+            "description": "Dirección URL válida del perfil (protocolo HTTP o HTTPS obligatorio).",
+            "example": "https://github.com/devneko"
+          }
+        }
+      },
+      "PersonaColaboradoraUpdate": {
+        "type": "object",
+        "description": "Campos para actualización parcial de colaboradora. Debe enviarse al menos un campo.",
+        "minProperties": 1,
+        "properties": {
+          "nombreFantasia": {
+            "type": "string",
+            "example": "DevNekoUpdated"
+          },
+          "git": {
+            "type": "string",
+            "example": "https://github.com/devneko-updated"
+          },
+          "nombre": {
+            "type": "string",
+            "example": "Lucía"
+          },
+          "apellido": {
+            "type": "string",
+            "example": "Gómez"
+          },
+          "habilidades": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "example": "desarrollo_web_react"
+            }
+          },
+          "pronombres": {
+            "type": "string",
+            "example": "ella"
+          },
+          "presentacion": {
+            "type": "string",
+            "example": "Desarrolladora Fullstack interesada en impacto social."
+          },
+          "bloquearMensajeInterno": {
+            "type": "boolean",
+            "example": false
+          },
+          "redesSociales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedSocial"
+            },
+            "description": "Lista completa de redes sociales que reemplaza las existentes. Omitir para conservarlas; enviar array vacío para eliminarlas.",
+            "example": [
+              {
+                "tipo": "github",
+                "url": "https://github.com/devneko-updated"
+              },
+              {
+                "tipo": "x",
+                "url": "https://x.com/devneko"
+              }
+            ]
+          },
+          "foto": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL (http/https) de la foto de perfil. `null` la borra.",
+            "example": "https://imagenes.test/devneko.jpg"
+          },
+          "sitioWeb": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL (http/https) de su sitio personal o portfolio. `null` lo borra.",
+            "example": "https://devneko.dev"
+          }
+        }
+      },
+      "ColectivoUpdate": {
+        "type": "object",
+        "description": "Campos para actualización parcial de colectivo. Debe enviarse al menos un campo.",
+        "minProperties": 1,
+        "properties": {
+          "nombre": {
+            "type": "string",
+            "example": "Colectivo Ambiental Renovado"
+          },
+          "descripcion": {
+            "type": "string",
+            "example": "Promovemos el cuidado del ambiente y huertas comunitarias."
+          },
+          "ubicacion": {
+            "$ref": "#/components/schemas/Ubicacion"
+          },
+          "tipoDeColectivo": {
+            "$ref": "#/components/schemas/TipoColectivo"
+          },
+          "redesSociales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RedSocial"
+            },
+            "description": "Lista completa de redes sociales que reemplaza las existentes. Omitir para conservarlas; enviar array vacío para eliminarlas.",
+            "example": [
+              {
+                "tipo": "instagram",
+                "url": "https://instagram.com/eco_renovado"
+              },
+              {
+                "tipo": "youtube",
+                "url": "https://youtube.com/@ecorenovado"
+              }
+            ]
+          }
+        }
+      },
+      "ValoracionInput": {
+        "type": "object",
+        "required": ["colaboracionId", "puntaje"],
+        "properties": {
+          "colaboracionId": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a8",
+            "description": "ID de la colaboración finalizada a evaluar."
+          },
+          "puntaje": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 5,
+            "description": "Puntaje entero de 1 a 5."
+          },
+          "comentario": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Excelente compromiso y calidad técnica en la colaboración.",
+            "description": "Comentario opcional de hasta 500 caracteres."
+          }
+        },
+        "description": "Quién valora sale del token: la persona colaboradora valora al colectivo y el colectivo a la persona."
+      },
+      "Valoracion": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6b0"
+          },
+          "colaboracion": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a8"
+          },
+          "evaluador": {
+            "type": "string",
+            "enum": ["colectivo", "persona"],
+            "example": "colectivo"
+          },
+          "puntaje": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 5
+          },
+          "comentario": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Excelente compromiso y calidad técnica en la colaboración."
+          },
+          "autor": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a9",
+            "description": "ID del colectivo o persona colaboradora que emitió la valoración."
+          },
+          "destinatario": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a7",
+            "description": "ID del colectivo o persona colaboradora que recibió la valoración."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ValoracionPublica": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6b0"
+          },
+          "colaboracion": {
+            "type": "string",
+            "example": "6acfd66a64d02459ba8dc6a8"
+          },
+          "evaluador": {
+            "type": "string",
+            "enum": ["colectivo", "persona"],
+            "example": "colectivo"
+          },
+          "puntaje": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5,
+            "example": 5
+          },
+          "comentario": {
+            "type": "string",
+            "maxLength": 500,
+            "example": "Excelente compromiso y calidad técnica en la colaboración."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EstadoPostulacion": {
+        "type": "string",
+        "enum": ["pendiente", "aceptada", "rechazada"],
+        "description": "Estado de una postulación. Toda postulación nace `pendiente`; solo se puede resolver una vez, pasando a `aceptada` o `rechazada`.",
+        "example": "pendiente"
+      },
+      "PostulacionInput": {
+        "type": "object",
+        "properties": {
+          "anonima": {
+            "type": "boolean",
+            "default": false,
+            "example": false,
+            "description": "Si es `true`, la colaboración que se cree al aceptar la postulación será anónima (se oculta la persona colaboradora en `GET /colaboraciones`)."
+          }
+        },
+        "description": "Quién se postula sale del token de la persona colaboradora logueada."
+      },
+      "PostulacionResolucionInput": {
+        "type": "object",
+        "required": ["estado"],
+        "properties": {
+          "estado": {
+            "type": "string",
+            "enum": ["aceptada", "rechazada"],
+            "example": "aceptada",
+            "description": "Resolución de la postulación. No distingue mayúsculas/minúsculas."
+          }
+        }
+      },
+      "PostulacionCreada": {
+        "type": "object",
+        "description": "Postulación recién creada. Devuelve los objetos completos (persona, proyecto y perfil), no solo sus ids.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Identificador de la postulación."
+          },
+          "personaColaboradora": {
+            "$ref": "#/components/schemas/PersonaColaboradora"
+          },
+          "colectivo": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id del colectivo dueño del proyecto."
+          },
+          "proyecto": {
+            "$ref": "#/components/schemas/Proyecto"
+          },
+          "perfil": {
+            "$ref": "#/components/schemas/Perfil"
+          },
+          "anonima": {
+            "type": "boolean",
+            "example": false
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoPostulacion"
+          }
+        }
+      },
+      "PostulacionResuelta": {
+        "type": "object",
+        "description": "Postulación luego de ser aceptada o rechazada. Las referencias vienen como ids.",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2"
+          },
+          "personaColaboradora": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id de la persona."
+          },
+          "colectivo": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id del colectivo."
+          },
+          "proyecto": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id del proyecto."
+          },
+          "perfil": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id del perfil."
+          },
+          "anonima": {
+            "type": "boolean",
+            "example": false
+          },
+          "estado": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EstadoPostulacion"
+              }
+            ],
+            "example": "aceptada"
+          },
+          "fechaResolucion": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Existe en el modelo, pero hoy la API no la completa al resolver: puede venir ausente."
+          }
+        }
+      },
+      "PostulacionDePersona": {
+        "type": "object",
+        "description": "Vista de una postulación para la persona colaboradora que la hizo.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2"
+          },
+          "proyecto": {
+            "type": "string",
+            "example": "Plataforma de Donaciones",
+            "description": "Título del proyecto."
+          },
+          "perfil": {
+            "type": "string",
+            "example": "Desarrollo frontend",
+            "description": "Descripción del perfil."
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoPostulacion"
+          },
+          "anonima": {
+            "type": "boolean",
+            "example": false
+          }
+        }
+      },
+      "PostulacionDeColectivo": {
+        "type": "object",
+        "description": "Vista de una postulación para el colectivo que recibe las postulaciones.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2"
+          },
+          "personaColaboradora": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "example": "6acfd66264d02459ba8dc6a2"
+              },
+              "nombreFantasia": {
+                "type": "string",
+                "example": "DevNeko"
+              },
+              "habilidades": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "_id": {
+                      "type": "string",
+                      "example": "6acfd66264d02459ba8dc6a2"
+                    },
+                    "titulo": {
+                      "type": "string",
+                      "example": "Programación en JavaScript"
+                    },
+                    "codigo": {
+                      "type": "string",
+                      "example": "programacion_en_java_script"
+                    }
+                  }
+                }
+              },
+              "presentacion": {
+                "type": "string",
+                "nullable": true,
+                "example": "Desarrolladora Frontend apasionada por proyectos comunitarios."
+              }
+            }
+          },
+          "proyecto": {
+            "type": "string",
+            "example": "Plataforma de Donaciones",
+            "description": "Título del proyecto."
+          },
+          "perfil": {
+            "type": "string",
+            "example": "Desarrollo frontend",
+            "description": "Descripción del perfil."
+          },
+          "estado": {
+            "$ref": "#/components/schemas/EstadoPostulacion"
+          }
+        }
+      },
+      "DestinatarioNotificacion": {
+        "type": "string",
+        "enum": ["persona", "colectivo"],
+        "description": "A quién va dirigida la notificación."
+      },
+      "NotificacionPersona": {
+        "description": "Notificación automática para una persona colaboradora: se generó un proyecto con un perfil acorde a sus habilidades.",
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true
+          },
+          "personaColaboradora": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id de la persona colaboradora."
+          },
+          "colectivo": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id del colectivo."
+          },
+          "proyecto": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "example": "6acfd66264d02459ba8dc6a2"
+              },
+              "titulo": {
+                "type": "string",
+                "example": "Plataforma de Donaciones"
+              }
+            }
+          },
+          "destinatario": {
+            "type": "string",
+            "enum": ["persona"],
+            "example": "persona"
+          },
+          "texto": {
+            "type": "string",
+            "example": "Hola Lucía!, se publico el proyecto \" Plataforma de Donaciones \" del colectivo Colectivo Ambiental CABA que busca perfiles acordes a tus habilidades"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "NotificacionColectivo": {
+        "description": "Notificación automática para un colectivo: se registró una persona colaboradora con habilidades acordes a uno de sus proyectos.",
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "readOnly": true
+          },
+          "personaColaboradora": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "example": "6acfd66264d02459ba8dc6a2"
+              },
+              "nombreFantasia": {
+                "type": "string",
+                "example": "DevNeko"
+              }
+            }
+          },
+          "colectivo": {
+            "type": "string",
+            "example": "6acfd66264d02459ba8dc6a2",
+            "description": "Id del colectivo."
+          },
+          "proyecto": {
+            "type": "object",
+            "properties": {
+              "_id": {
+                "type": "string",
+                "example": "6acfd66264d02459ba8dc6a2"
+              },
+              "titulo": {
+                "type": "string",
+                "example": "Plataforma de Donaciones"
+              }
+            }
+          },
+          "destinatario": {
+            "type": "string",
+            "enum": ["colectivo"],
+            "example": "colectivo"
+          },
+          "texto": {
+            "type": "string",
+            "example": "Hola Colectivo Ambiental CABA!, hay una nueva persona colaboradora \" DevNeko \" la cual tiene habilidades acordes al proyecto \" Plataforma de Donaciones \""
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "Estadisticas": {
+        "type": "object",
+        "description": "Resumen agregado de la plataforma.",
+        "properties": {
+          "estadisticasColaboraciones": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "example": 12
+              },
+              "anonimas": {
+                "type": "integer",
+                "example": 3
+              },
+              "publicas": {
+                "type": "integer",
+                "example": 9,
+                "description": "`total - anonimas`."
+              }
+            }
+          },
+          "estadisticasColectivos": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "example": 8
+              },
+              "porUbicacion": {
+                "type": "array",
+                "description": "Ordenado de mayor a menor cantidad.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "ubicacion": {
+                      "$ref": "#/components/schemas/Ubicacion"
+                    },
+                    "cantidad": {
+                      "type": "integer",
+                      "example": 5
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "estadisticasProyectos": {
+            "type": "object",
+            "properties": {
+              "proyectos": {
+                "type": "object",
+                "properties": {
+                  "total": {
+                    "type": "integer",
+                    "example": 20
+                  },
+                  "activos": {
+                    "type": "integer",
+                    "example": 14
+                  },
+                  "finalizados": {
+                    "type": "integer",
+                    "example": 6,
+                    "description": "`total - activos`."
+                  }
+                }
+              },
+              "postulacionesPorProyecto": {
+                "type": "array",
+                "description": "Solo proyectos con al menos una postulación, ordenados de mayor a menor cantidad.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "proyecto": {
+                      "type": "string",
+                      "example": "Plataforma de Donaciones",
+                      "description": "Título."
+                    },
+                    "cantidadPostulaciones": {
+                      "type": "integer",
+                      "example": 7
+                    },
+                    "cantidadPostulacionesAceptadas": {
+                      "type": "integer",
+                      "example": 2
+                    },
+                    "cantidadPostulacionesPendientes": {
+                      "type": "integer",
+                      "example": 4
+                    },
+                    "cantidadPostulacionesRechazadas": {
+                      "type": "integer",
+                      "example": 1
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "estadisticasPersonasColaboradoras": {
+            "type": "object",
+            "properties": {
+              "total": {
+                "type": "integer",
+                "example": 30
+              },
+              "bloqueanMensajes": {
+                "type": "integer",
+                "example": 4,
+                "description": "Cantidad con `bloquearMensajeInterno: true`."
+              },
+              "promedioHabilidadesPorPersona": {
+                "type": "number",
+                "example": 2.4
+              },
+              "promedioPostulacionesPorPersona": {
+                "type": "number",
+                "example": 1.3
+              }
+            }
+          }
+        }
+      },
+      "ErrorRateLimit": {
+        "type": "object",
+        "description": "Respuesta del limitador de peticiones. Ojo: no usa el formato `Error` (`code`/`message`) sino `status`/`message`.",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 429
+          },
+          "message": {
+            "type": "string",
+            "example": "Demasiadas peticiones desde esta Ip. Intente de nuevo mas tarde"
+          }
+        }
+      },
+      "PaginaDeProyectos": {
+        "type": "object",
+        "description": "Página de resultados de un listado paginado",
+        "properties": {
+          "resultados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Proyecto"
+            }
+          },
+          "pagina": {
+            "type": "integer",
+            "example": 1,
+            "description": "Número de página devuelto (desde 1)"
+          },
+          "limite": {
+            "type": "integer",
+            "example": 20,
+            "description": "Cantidad máxima de resultados por página"
+          },
+          "total": {
+            "type": "integer",
+            "example": 66,
+            "description": "Cantidad total de resultados, sumando todas las páginas"
+          },
+          "totalPaginas": {
+            "type": "integer",
+            "example": 4,
+            "description": "Cantidad de páginas con el límite pedido (0 si no hay resultados)"
+          }
+        },
+        "required": ["resultados", "pagina", "limite", "total", "totalPaginas"]
+      },
+      "PaginaDeColectivos": {
+        "type": "object",
+        "description": "Página de resultados de un listado paginado",
+        "properties": {
+          "resultados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Colectivo"
+            }
+          },
+          "pagina": {
+            "type": "integer",
+            "example": 1,
+            "description": "Número de página devuelto (desde 1)"
+          },
+          "limite": {
+            "type": "integer",
+            "example": 20,
+            "description": "Cantidad máxima de resultados por página"
+          },
+          "total": {
+            "type": "integer",
+            "example": 66,
+            "description": "Cantidad total de resultados, sumando todas las páginas"
+          },
+          "totalPaginas": {
+            "type": "integer",
+            "example": 4,
+            "description": "Cantidad de páginas con el límite pedido (0 si no hay resultados)"
+          }
+        },
+        "required": ["resultados", "pagina", "limite", "total", "totalPaginas"]
+      },
+      "PaginaDeColaboradoras": {
+        "type": "object",
+        "description": "Página de resultados de un listado paginado",
+        "properties": {
+          "resultados": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonaColaboradora"
+            }
+          },
+          "pagina": {
+            "type": "integer",
+            "example": 1,
+            "description": "Número de página devuelto (desde 1)"
+          },
+          "limite": {
+            "type": "integer",
+            "example": 20,
+            "description": "Cantidad máxima de resultados por página"
+          },
+          "total": {
+            "type": "integer",
+            "example": 66,
+            "description": "Cantidad total de resultados, sumando todas las páginas"
+          },
+          "totalPaginas": {
+            "type": "integer",
+            "example": 4,
+            "description": "Cantidad de páginas con el límite pedido (0 si no hay resultados)"
+          }
+        },
+        "required": ["resultados", "pagina", "limite", "total", "totalPaginas"]
+      },
+      "ReporteInput": {
+        "type": "object",
+        "required": ["tipo", "descripcion"],
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": ["error", "sugerencia", "otro"]
+          },
+          "descripcion": {
+            "type": "string",
+            "maxLength": 2000,
+            "example": "El botón Guardar no hace nada"
+          },
+          "pantalla": {
+            "type": "string",
+            "example": "/org/proyectos/nuevo"
+          },
+          "correo": {
+            "type": "string",
+            "format": "email"
+          }
+        }
+      },
+      "Reporte": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": ["error", "sugerencia", "otro"]
+          },
+          "descripcion": {
+            "type": "string"
+          },
+          "pantalla": {
+            "type": "string",
+            "nullable": true
+          },
+          "correo": {
+            "type": "string",
+            "nullable": true
+          },
+          "estado": {
+            "type": "string",
+            "enum": ["nuevo", "en_revision", "resuelto"]
+          },
+          "fecha": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "Access token de Keycloak (realm CodigoAVoluntad)."
+      },
+      "ApiKeyHeader": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key",
+        "description": "Opcional. Valor de `MI_API_KEY` del `.env`. Exime del límite de peticiones de `GET /estadisticas`."
+      },
+      "ApiKeyQuery": {
+        "type": "apiKey",
+        "in": "query",
+        "name": "apiKey",
+        "description": "Alternativa al header `x-api-key`."
+      }
+    }
+  },
+  "paths": {
+    "/preferencias/accesibilidad": {
+      "get": {
+        "tags": ["Preferencias"],
+        "summary": "Mis preferencias de accesibilidad",
+        "description": "Las mejoras de accesibilidad que guardó la cuenta del token (colectivo, colaboradora o admin). Si nunca guardó, vienen todas apagadas.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Las opciones prendidas",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenciasAccesibilidad"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token o venció",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Preferencias"],
+        "summary": "Guardar mis preferencias de accesibilidad",
+        "description": "Reemplaza las opciones guardadas. Una lista vacía las apaga todas. Las repetidas se guardan una sola vez.",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreferenciasAccesibilidad"
+              },
+              "example": {
+                "opciones": ["graficos", "texto"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Lo que quedó guardado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreferenciasAccesibilidad"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR-VAL-1701 falta la lista de opciones · ERR-VAL-1702 opción inexistente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token o venció",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/healthCheck": {
+      "get": {
+        "tags": ["Health Check"],
+        "summary": "Estado del servidor",
+        "responses": {
+          "200": {
+            "description": "El servidor está activo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    },
+                    "uptime": {
+                      "type": "number",
+                      "example": 24.7
+                    },
+                    "timestamp": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/habilidades": {
+      "get": {
+        "tags": ["Habilidades"],
+        "summary": "Listar habilidades",
+        "responses": {
+          "200": {
+            "description": "Lista de habilidades",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Habilidad"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Habilidades"],
+        "summary": "Crear una habilidad",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HabilidadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Habilidad creada. El header `Location` apunta al nuevo recurso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HabilidadCreada"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos. Códigos posibles: `ERR-VAL-201`, `ERR-VAL-202`, `ERR-VAL-001`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-201",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe una habilidad con ese título. Códigos posibles: `ERR-CSR-206`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-CSR-206",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/habilidades/{id}": {
+      "get": {
+        "tags": ["Habilidades"],
+        "summary": "Obtener una habilidad",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id de la habilidad",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Habilidad encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Habilidad"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe. Códigos posibles: `ERR-NOT-204`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-204",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colectivos": {
+      "get": {
+        "tags": ["Colectivos"],
+        "summary": "Listar colectivos",
+        "responses": {
+          "200": {
+            "description": "Lista de colectivos (paginado, del más nuevo al más viejo)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeColectivos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de paginación inválidos. Códigos posibles: `ERR-VAL-002`, `ERR-VAL-003`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-003",
+                  "message": "El parámetro limite debe ser un número entero entre 1 y 100"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Número de página, desde 1. Por defecto 1. Una página posterior a la última devuelve `resultados` vacío.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Resultados por página, entre 1 y 100. Por defecto 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Colectivos"],
+        "summary": "Crear un colectivo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColectivoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Colectivo creado (devuelve `id` en lugar de `_id`). El header `Location` apunta al nuevo recurso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Colectivo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos. Códigos posibles: `ERR-VAL-301`, `ERR-VAL-302`, `ERR-VAL-304`, `ERR-VAL-307`, `ERR-VAL-001`, `ERR-VAL-1101`, `ERR-VAL-1102`, `ERR-VAL-1103`, `ERR-VAL-1104`, `ERR-VAL-1105`, `ERR-VAL-1106`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-301",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe un colectivo con ese nombre. Códigos posibles: `ERR-CSR-308`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-CSR-308",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colectivos/{id}": {
+      "get": {
+        "tags": ["Colectivos"],
+        "summary": "Obtener un colectivo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del colectivo",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Colectivo encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Colectivo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe. Códigos posibles: `ERR-NOT-305`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-305",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Colectivos"],
+        "summary": "Actualizar parcialmente un colectivo",
+        "description": "Actualiza los campos provistos del colectivo. Si `redesSociales` no se envía, se conservan los enlaces existentes. Si se envía una lista, se reemplaza la lista completa. Si se envía `[]`, se eliminan todos. Rechaza tipos duplicados, tipos inválidos o URLs inválidas.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del colectivo",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66164d02459ba8dc69f"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColectivoUpdate"
+              },
+              "examples": {
+                "actualizarRedes": {
+                  "summary": "Actualizar redes sociales",
+                  "value": {
+                    "redesSociales": [
+                      {
+                        "tipo": "instagram",
+                        "url": "https://instagram.com/eco_nuevo"
+                      },
+                      {
+                        "tipo": "youtube",
+                        "url": "https://youtube.com/@eco_nuevo"
+                      }
+                    ]
+                  }
+                },
+                "eliminarRedes": {
+                  "summary": "Eliminar todas las redes sociales",
+                  "value": {
+                    "redesSociales": []
+                  }
+                },
+                "sinRedesSociales": {
+                  "summary": "Actualizar otros campos conservando redes existentes",
+                  "value": {
+                    "descripcion": "Nueva descripción del colectivo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Colectivo actualizado exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Colectivo"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos. Códigos posibles: `ERR-VAL-1101`, `ERR-VAL-1102`, `ERR-VAL-1103`, `ERR-VAL-1104`, `ERR-VAL-1105`, `ERR-VAL-1106`, `ERR-VAL-001`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-1105",
+                  "message": "La URL de la red social debe ser una URL válida con protocolo HTTP o HTTPS"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Colectivo no encontrado. Código: `ERR-NOT-305`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-305",
+                  "message": "El colectivo no fue encontrado"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colectivos/{id}/foto": {
+      "put": {
+        "tags": ["Colectivos"],
+        "summary": "Subir la foto de perfil de un colectivo",
+        "description": "El cuerpo son los bytes de la imagen (no JSON). Hasta 10 MB: el backend la recorta y la comprime a 256×256 en JPG. Reemplaza la anterior. Sin autenticación por ahora.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Foto guardada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fotoSubida": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR-VAL-1601: no es JPG, PNG o WebP, o viene vacía"
+          },
+          "404": {
+            "description": "La cuenta no existe o está dada de baja"
+          },
+          "413": {
+            "description": "ERR-VAL-1602: pesa más de 10 MB"
+          }
+        }
+      },
+      "get": {
+        "tags": ["Colectivos"],
+        "summary": "Ver la foto de perfil de un colectivo",
+        "description": "Devuelve la imagen. El front la pide con ?v=<fotoSubida> para no ver una vieja guardada en caché.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La imagen",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ERR-NOT-1603: no subió ninguna foto; o la cuenta no existe"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Colectivos"],
+        "summary": "Borrar la foto de perfil de un colectivo",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Foto borrada"
+          },
+          "404": {
+            "description": "La cuenta no existe o está dada de baja"
+          }
+        }
+      }
+    },
+    "/admin/colectivos/bajas": {
+      "get": {
+        "tags": ["Colectivos"],
+        "summary": "Colectivos dados de baja",
+        "description": "Para el equipo administrativo. Del último dado de baja al primero; updatedAt indica cuándo fue la baja. Todavía sin autenticación, igual que el resto de /admin.",
+        "responses": {
+          "200": {
+            "description": "Lista de colectivos dados de baja (vacía si no hay)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/Colectivo"
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colectivos/{colectivoId}/proyectos": {
+      "get": {
+        "tags": ["Proyectos"],
+        "summary": "Lista los proyectos de un colectivo (todos sus estados), paginado",
+        "responses": {
+          "200": {
+            "description": "Lista de proyectos (paginado, del más nuevo al más viejo)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeProyectos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de paginación inválidos. Códigos posibles: `ERR-VAL-002`, `ERR-VAL-003`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-003",
+                  "message": "El parámetro limite debe ser un número entero entre 1 y 100"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un colectivo con ese id (ERR-NOT-305)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "colectivoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id del colectivo"
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Número de página, desde 1. Por defecto 1. Una página posterior a la última devuelve `resultados` vacío.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Resultados por página, entre 1 y 100. Por defecto 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ]
+      }
+    },
+    "/colectivos/{colectivoId}/mensajes": {
+      "post": {
+        "tags": ["Mensajes"],
+        "summary": "Enviar un mensaje interno a una colaboradora",
+        "description": "Guarda el mensaje en la bandeja de la colaboradora y lo replica por email a sus contactos registrados. Si el envío del mail falla, el mensaje interno se guarda igual.",
+        "parameters": [
+          {
+            "name": "colectivoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del colectivo que envía",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MensajeInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Mensaje enviado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MensajeEnviado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos. Códigos posibles: `ERR-VAL-802`, `ERR-VAL-803`, `ERR-VAL-804`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-802",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La colaboradora no acepta mensajes internos. Códigos posibles: `ERR-EST-801`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-EST-801",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el colectivo o la colaboradora. Códigos posibles: `ERR-NOT-305`, `ERR-NOT-405`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-305",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboradoras": {
+      "get": {
+        "tags": ["Colaboradoras"],
+        "summary": "Listar colaboradoras",
+        "description": "No incluye los medios de contacto.",
+        "responses": {
+          "200": {
+            "description": "Lista de colaboradoras (paginado, del más nuevo al más viejo)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeColaboradoras"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de paginación inválidos. Códigos posibles: `ERR-VAL-002`, `ERR-VAL-003`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-003",
+                  "message": "El parámetro limite debe ser un número entero entre 1 y 100"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Número de página, desde 1. Por defecto 1. Una página posterior a la última devuelve `resultados` vacío.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Resultados por página, entre 1 y 100. Por defecto 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "busqueda",
+            "in": "query",
+            "required": false,
+            "description": "Texto en el nombre, el apellido o el nombre de fantasía.",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "habilidad",
+            "in": "query",
+            "required": false,
+            "description": "Código de habilidad que la persona tiene.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "aceptaMensajes",
+            "in": "query",
+            "required": false,
+            "description": "true: solo quienes reciben mensajes; false: solo quienes los bloquean.",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Colaboradoras"],
+        "summary": "Registrar una colaboradora",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaColaboradoraInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Colaboradora registrada. El header `Location` apunta al nuevo recurso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaColaboradoraCreada"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o habilidad inexistente. Códigos posibles: `ERR-VAL-401`, `ERR-VAL-402`, `ERR-VAL-403`, `ERR-VAL-404`, `ERR-VAL-406`, `ERR-VAL-407`, `ERR-VAL-701`, `ERR-VAL-702`, `ERR-VAL-703`, `ERR-VAL-704`, `ERR-VAL-705`, `ERR-VAL-706`, `ERR-VAL-707`, `ERR-VAL-207`, `ERR-VAL-001`, `ERR-VAL-1101`, `ERR-VAL-1102`, `ERR-VAL-1103`, `ERR-VAL-1104`, `ERR-VAL-1105`, `ERR-VAL-1106`, `ERR-VAL-409` (foto no es URL), `ERR-VAL-410` (sitio web no es URL)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-401",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboradoras/{id}": {
+      "get": {
+        "tags": ["Colaboradoras"],
+        "summary": "Obtener una colaboradora",
+        "description": "No incluye los medios de contacto.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboradora",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Colaboradora encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaColaboradora"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe. Códigos posibles: `ERR-NOT-405`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-405",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Colaboradoras"],
+        "summary": "Actualizar parcialmente una colaboradora",
+        "description": "Actualiza los campos provistos. Si `redesSociales` no se envía, se conservan los enlaces existentes. Si se envía una lista, se reemplaza la lista completa. Si se envía `[]`, se eliminan todos. Rechaza tipos duplicados, tipos inválidos o URLs inválidas.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboradora",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaColaboradoraUpdate"
+              },
+              "examples": {
+                "actualizarRedes": {
+                  "summary": "Actualizar redes sociales",
+                  "value": {
+                    "redesSociales": [
+                      {
+                        "tipo": "github",
+                        "url": "https://github.com/devneko-nuevo"
+                      },
+                      {
+                        "tipo": "linkedin",
+                        "url": "https://linkedin.com/in/devneko"
+                      }
+                    ]
+                  }
+                },
+                "eliminarRedes": {
+                  "summary": "Eliminar todas las redes sociales",
+                  "value": {
+                    "redesSociales": []
+                  }
+                },
+                "sinRedesSociales": {
+                  "summary": "Actualizar otros campos conservando redes existentes",
+                  "value": {
+                    "presentacion": "Nueva bio sin tocar redes sociales"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Colaboradora actualizada exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaColaboradora"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos. Códigos posibles: `ERR-VAL-1101`, `ERR-VAL-1102`, `ERR-VAL-1103`, `ERR-VAL-1104`, `ERR-VAL-1105`, `ERR-VAL-1106`, `ERR-VAL-001`, `ERR-VAL-409` (foto no es URL), `ERR-VAL-410` (sitio web no es URL)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-1106",
+                  "message": "No se permiten tipos de redes sociales duplicados"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Colaboradora no encontrada. Código: `ERR-NOT-405`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-405",
+                  "message": "La colaboradora no fue encontrada"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboradoras/{id}/foto": {
+      "put": {
+        "tags": ["Colaboradoras"],
+        "summary": "Subir la foto de perfil de una persona colaboradora",
+        "description": "El cuerpo son los bytes de la imagen (no JSON). Hasta 10 MB: el backend la recorta y la comprime a 256×256 en JPG. Reemplaza la anterior. Sin autenticación por ahora.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Foto guardada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "fotoSubida": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR-VAL-1601: no es JPG, PNG o WebP, o viene vacía"
+          },
+          "404": {
+            "description": "La cuenta no existe o está dada de baja"
+          },
+          "413": {
+            "description": "ERR-VAL-1602: pesa más de 10 MB"
+          }
+        }
+      },
+      "get": {
+        "tags": ["Colaboradoras"],
+        "summary": "Ver la foto de perfil de una persona colaboradora",
+        "description": "Devuelve la imagen. El front la pide con ?v=<fotoSubida> para no ver una vieja guardada en caché.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La imagen",
+            "content": {
+              "image/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ERR-NOT-1603: no subió ninguna foto; o la cuenta no existe"
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Colaboradoras"],
+        "summary": "Borrar la foto de perfil de una persona colaboradora",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Foto borrada"
+          },
+          "404": {
+            "description": "La cuenta no existe o está dada de baja"
+          }
+        }
+      }
+    },
+    "/colaboradoras/{id}/contactos": {
+      "get": {
+        "tags": ["Colaboradoras"],
+        "summary": "Obtener los contactos privados de una colaboradora",
+        "description": "Solo los ven la dueña del perfil (`colaboradoraId` igual al `id`) o un colectivo con el que tiene una colaboración activa (`colectivoId`). Para cualquier otra persona responde 403.\n\nPENDIENTE (login): quién pide viaja por query porque todavía no hay sesión; cuando se integre el login saldrá del token.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboradora",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "colaboradoraId",
+            "in": "query",
+            "required": false,
+            "description": "Id de la colaboradora que pide (debe ser la dueña).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "colectivoId",
+            "in": "query",
+            "required": false,
+            "description": "Id del colectivo que pide.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de medios de contacto (puede ser vacía)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MedioDeContacto"
+                  }
+                },
+                "example": [
+                  {
+                    "tipo": "email",
+                    "valor": "ana@mail.com"
+                  }
+                ]
+              }
+            }
+          },
+          "403": {
+            "description": "Quien pide no tiene acceso. Códigos posibles: `ERR-PER-411`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-PER-411",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe. Códigos posibles: `ERR-NOT-405`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-405",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboradoras/{personaColaboradoraId}/mensajes": {
+      "get": {
+        "tags": ["Mensajes"],
+        "summary": "Bandeja de entrada de una colaboradora",
+        "description": "Mensajes recibidos, del más viejo al más nuevo.",
+        "parameters": [
+          {
+            "name": "personaColaboradoraId",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboradora",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mensajes recibidos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MensajeRecibido"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la colaboradora. Códigos posibles: `ERR-NOT-405`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-405",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboradoras/{colaboradoraId}/notificaciones": {
+      "get": {
+        "tags": ["Notificaciones"],
+        "summary": "Notificaciones de una colaboradora",
+        "description": "Avisos automáticos de proyectos publicados que buscan perfiles acordes a sus habilidades. Se generan al crear un proyecto (`POST /proyectos`). Del más nuevo al más viejo; no se duplican para el mismo proyecto y persona.",
+        "parameters": [
+          {
+            "name": "colaboradoraId",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboradora",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notificaciones de la colaboradora (vacío si no tiene ninguna).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificacionPersona"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la colaboradora. Códigos posibles: `ERR-NOT-405`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-405",
+                  "message": "La colaboradora no fue encontrada"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colectivos/{colectivoId}/notificaciones": {
+      "get": {
+        "tags": ["Notificaciones"],
+        "summary": "Notificaciones de un colectivo",
+        "description": "Avisos automáticos de nuevas personas colaboradoras con habilidades acordes a algún proyecto del colectivo. Se generan al crear una colaboradora (`POST /colaboradoras`). Del más nuevo al más viejo.",
+        "parameters": [
+          {
+            "name": "colectivoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del colectivo",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notificaciones del colectivo (vacío si no tiene ninguna).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificacionColectivo"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el colectivo. Códigos posibles: `ERR-NOT-305`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-305",
+                  "message": "El colectivo de id 6acfd66264d02459ba8dc6a2 no fue encontrado"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboradoras/{id}/proyectos-acordes": {
+      "get": {
+        "tags": ["Búsquedas"],
+        "summary": "Proyectos acordes a las habilidades de una colaboradora",
+        "description": "Proyectos no finalizados con al menos un perfil que requiera alguna de sus habilidades.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboradora",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Número de página, desde 1. Por defecto 1. Una página posterior a la última devuelve `resultados` vacío.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Resultados por página, entre 1 y 100. Por defecto 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proyectos encontrados (paginado, del más nuevo al más viejo)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeProyectos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de paginación inválidos. Códigos posibles: `ERR-VAL-002`, `ERR-VAL-003`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-003",
+                  "message": "El parámetro limite debe ser un número entero entre 1 y 100"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la colaboradora. Códigos posibles: `ERR-NOT-405`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-405",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/proyectos": {
+      "get": {
+        "tags": ["Proyectos"],
+        "summary": "Listar proyectos",
+        "responses": {
+          "200": {
+            "description": "Lista de proyectos (paginado, del más nuevo al más viejo)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeProyectos"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de paginación inválidos. Códigos posibles: `ERR-VAL-002`, `ERR-VAL-003`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-003",
+                  "message": "El parámetro limite debe ser un número entero entre 1 y 100"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Número de página, desde 1. Por defecto 1. Una página posterior a la última devuelve `resultados` vacío.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Resultados por página, entre 1 y 100. Por defecto 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "busqueda",
+            "in": "query",
+            "required": false,
+            "description": "Texto en el título o la descripción (sin importar mayúsculas).",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "description": "abierto: busca gente; en_curso: no terminó pero ya no busca; finalizado.",
+            "schema": {
+              "type": "string",
+              "enum": ["abierto", "en_curso", "finalizado"]
+            }
+          },
+          {
+            "name": "modalidad",
+            "in": "query",
+            "required": false,
+            "description": "Algún perfil ofrece esta modalidad.",
+            "schema": {
+              "type": "string",
+              "enum": ["gratuita", "incentivo_economico", "contratacion_eventual"]
+            }
+          },
+          {
+            "name": "habilidad",
+            "in": "query",
+            "required": false,
+            "description": "Código de habilidad que algún perfil pide (requerida u opcional).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      },
+      "post": {
+        "tags": ["Proyectos"],
+        "summary": "Crear un proyecto",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProyectoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Proyecto creado y vinculado a su colectivo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proyecto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos, colectivo o habilidad inexistente. Códigos posibles: `ERR-VAL-101`, `ERR-VAL-102`, `ERR-VAL-103`, `ERR-VAL-107`, `ERR-VAL-112`, `ERR-VAL-115`, `ERR-VAL-116`, `ERR-VAL-601`, `ERR-VAL-602`, `ERR-VAL-603`, `ERR-VAL-604`, `ERR-VAL-605`, `ERR-VAL-606`, `ERR-VAL-607`, `ERR-VAL-608`, `ERR-VAL-609`, `ERR-VAL-610`, `ERR-NOT-306`, `ERR-VAL-207`, `ERR-VAL-001`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-101",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe un proyecto con ese título en el colectivo. Códigos posibles: `ERR-CSR-110`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-CSR-110",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/proyectos/{id}": {
+      "get": {
+        "tags": ["Proyectos"],
+        "summary": "Obtener un proyecto",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Proyecto encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proyecto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe. Códigos posibles: `ERR-NOT-108`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Proyectos"],
+        "summary": "Actualizar un proyecto (finalizar o actualizar enlace de donaciones)",
+        "description": "Permite finalizar un proyecto (cierre manual) y/o actualizar el enlace externo de donaciones (urlDonaciones). Si se envía null o cadena vacía, se elimina el enlace. Si se omite, se conserva el valor actual.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": false,
+                "description": "Solo se pueden modificar estos dos campos. Cualquier otro campo, o un body vacío, devuelve `ERR-VAL-001`.",
+                "properties": {
+                  "finalizado": {
+                    "type": "boolean",
+                    "enum": [true],
+                    "description": "Solo se admite `true` (finalizar el proyecto). No se puede reabrir."
+                  },
+                  "urlDonaciones": {
+                    "type": "string",
+                    "format": "uri",
+                    "nullable": true,
+                    "example": "https://cafecito.app/mi-proyecto",
+                    "description": "URL HTTP/HTTPS. Enviar `null` o `\"\"` la elimina."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Proyecto actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Proyecto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Cuerpo inválido, proyecto ya finalizado o URL de donaciones inválida. Códigos posibles: `ERR-VAL-001`, `ERR-EST-109`, `ERR-VAL-116`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-001",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe. Códigos posibles: `ERR-NOT-108`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/proyectos/{idProyecto}/perfiles": {
+      "get": {
+        "tags": ["Perfiles"],
+        "summary": "Listar los perfiles de un proyecto",
+        "parameters": [
+          {
+            "name": "idProyecto",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perfiles del proyecto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Perfil"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto. Códigos posibles: `ERR-NOT-108`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Perfiles"],
+        "summary": "Agregar un perfil a un proyecto",
+        "description": "Hoy no se verifica que el proyecto exista: con un id válido pero inexistente responde 201 con `null`.",
+        "parameters": [
+          {
+            "name": "idProyecto",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerfilInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Perfil creado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o habilidad inexistente. Códigos posibles: `ERR-VAL-601`, `ERR-VAL-602`, `ERR-VAL-603`, `ERR-VAL-604`, `ERR-VAL-605`, `ERR-VAL-606`, `ERR-VAL-607`, `ERR-VAL-608`, `ERR-VAL-609`, `ERR-VAL-610`, `ERR-VAL-207`, `ERR-VAL-001`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-601",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/proyectos/{idProyecto}/perfiles/{idPerfil}": {
+      "get": {
+        "tags": ["Perfiles"],
+        "summary": "Obtener un perfil",
+        "parameters": [
+          {
+            "name": "idProyecto",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "idPerfil",
+            "in": "path",
+            "required": true,
+            "description": "Id del perfil",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perfil encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto o el perfil. Códigos posibles: `ERR-NOT-108`, `ERR-NOT-611`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Perfiles"],
+        "summary": "Modificar un perfil",
+        "description": "Modificación parcial. Las habilidades se indican por código y reemplazan a las anteriores.",
+        "parameters": [
+          {
+            "name": "idProyecto",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "idPerfil",
+            "in": "path",
+            "required": true,
+            "description": "Id del perfil",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PerfilUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Perfil actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body vacío, datos inválidos o habilidad inexistente. Códigos posibles: `ERR-VAL-001`, `ERR-VAL-601`, `ERR-VAL-602`, `ERR-VAL-603`, `ERR-VAL-604`, `ERR-VAL-605`, `ERR-VAL-606`, `ERR-VAL-607`, `ERR-VAL-608`, `ERR-VAL-609`, `ERR-VAL-610`, `ERR-VAL-207`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-001",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto o el perfil. Códigos posibles: `ERR-NOT-108`, `ERR-NOT-611`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Perfiles"],
+        "summary": "Eliminar un perfil",
+        "parameters": [
+          {
+            "name": "idProyecto",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "idPerfil",
+            "in": "path",
+            "required": true,
+            "description": "Id del perfil",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Perfil eliminado (se devuelve el perfil borrado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Perfil"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto o el perfil. Códigos posibles: `ERR-NOT-108`, `ERR-NOT-611`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/proyectos/{idProyecto}/perfiles/{idPerfil}/colaboradoras-acordes": {
+      "get": {
+        "tags": ["Búsquedas"],
+        "summary": "Colaboradoras acordes a un perfil",
+        "description": "Colaboradoras con al menos una de las habilidades requeridas del perfil. No incluye medios de contacto.",
+        "parameters": [
+          {
+            "name": "idProyecto",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "idPerfil",
+            "in": "path",
+            "required": true,
+            "description": "Id del perfil",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "pagina",
+            "in": "query",
+            "required": false,
+            "description": "Número de página, desde 1. Por defecto 1. Una página posterior a la última devuelve `resultados` vacío.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "description": "Resultados por página, entre 1 y 100. Por defecto 20.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Colaboradoras encontradas (paginado, del más nuevo al más viejo)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaginaDeColaboradoras"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Parámetros de paginación inválidos. Códigos posibles: `ERR-VAL-002`, `ERR-VAL-003`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-003",
+                  "message": "El parámetro limite debe ser un número entero entre 1 y 100"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto o el perfil. Códigos posibles: `ERR-NOT-108`, `ERR-NOT-611`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/proyectos/{proyectoId}/logros": {
+      "post": {
+        "tags": ["Logros"],
+        "summary": "Cargar un logro en un proyecto",
+        "parameters": [
+          {
+            "name": "proyectoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogroInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Logro creado. El header `Location` apunta al nuevo recurso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Logro"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos, proyecto finalizado o el total supera 100%. Códigos posibles: `ERR-VAL-901`, `ERR-VAL-902`, `ERR-VAL-903`, `ERR-EST-109`, `ERR-EST-113`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-901",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto. Códigos posibles: `ERR-NOT-108`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token o es inválido."
+          },
+          "403": {
+            "description": "Solo el colectivo dueño del proyecto puede cargar, editar o borrar sus logros."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "get": {
+        "tags": ["Logros"],
+        "summary": "Listar los logros de un proyecto",
+        "parameters": [
+          {
+            "name": "proyectoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Logros del proyecto",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Logro"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto. Códigos posibles: `ERR-NOT-108`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboraciones": {
+      "get": {
+        "tags": ["Colaboraciones"],
+        "summary": "Listar colaboraciones",
+        "description": "Las anónimas tienen `personaColaboradora: null`.",
+        "responses": {
+          "200": {
+            "description": "Lista de colaboraciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Colaboracion"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboraciones/{id}": {
+      "get": {
+        "tags": ["Colaboraciones"],
+        "summary": "Obtener una colaboración",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboración",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Colaboración encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Colaboracion"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe. Códigos posibles: `ERR-NOT-506`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-506",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Colaboraciones"],
+        "summary": "Dar de baja una colaboración",
+        "description": "Baja lógica: la colaboración queda con `activo: false` y `fechaBaja`, y deja de aparecer en `GET /colaboraciones`. Libera el cupo del perfil.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboración",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "por",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["persona", "colectivo"]
+            },
+            "description": "Quién da la baja (queda en bajaPor)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Colaboración dada de baja.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "message": "Colaboración desactivada correctamente"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`por` no es persona ni colectivo (ERR-VAL-509)"
+          },
+          "404": {
+            "description": "No existe la colaboración. Códigos posibles: `ERR-NOT-506`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-506",
+                  "message": "La colaboración 6acfd66264d02459ba8dc6a2 no fue encontrada"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La colaboración ya estaba dada de baja. Códigos posibles: `ERR-EST-508`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-EST-508",
+                  "message": "La colaboración 6acfd66264d02459ba8dc6a2 ya fue dada de baja"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboradoras/{personaColaboradoraId}/colaboraciones": {
+      "get": {
+        "tags": ["Colaboraciones"],
+        "summary": "Historial de colaboraciones de una persona (activas, dadas de baja y anónimas propias)",
+        "description": "Las anónimas tienen `personaColaboradora: null`.",
+        "responses": {
+          "200": {
+            "description": "Lista de colaboraciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Colaboracion"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe una colaboradora con ese id (ERR-NOT-405)"
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "personaColaboradoraId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/proyectos/{proyectoId}/colaboraciones": {
+      "get": {
+        "tags": ["Colaboraciones"],
+        "summary": "Equipo de un proyecto (activas y dadas de baja; anónimas sin persona)",
+        "description": "Las anónimas tienen `personaColaboradora: null`.",
+        "responses": {
+          "200": {
+            "description": "Lista de colaboraciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Colaboracion"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe un proyecto con ese id (ERR-NOT-108)"
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "name": "proyectoId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/proyectos/{proyectoId}/perfiles/{perfilId}/postulaciones": {
+      "post": {
+        "tags": ["Postulaciones"],
+        "summary": "Postularse a un perfil de un proyecto",
+        "description": "Una persona colaboradora se postula a un perfil. La postulación queda `pendiente` hasta que el colectivo la resuelve con `PATCH /postulaciones/{postulacionId}`.\n\nReglas: la persona debe tener **al menos una** de las habilidades requeridas del perfil; el proyecto no puede estar finalizado ni con la búsqueda cerrada; y no puede existir otra postulación de la misma persona para ese mismo perfil.",
+        "parameters": [
+          {
+            "name": "proyectoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "perfilId",
+            "in": "path",
+            "required": true,
+            "description": "Id del perfil (dentro del proyecto)",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostulacionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Postulación creada con estado `pendiente`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostulacionCreada"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos o la persona no tiene ninguna habilidad requerida por el perfil. Códigos posibles: `ERR-VAL-1002`, `ERR-VAL-1007`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-1002",
+                  "message": "El campo anonima debe ser true o false"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la persona colaboradora, el proyecto o el perfil. Códigos posibles: `ERR-NOT-405`, `ERR-NOT-108`, `ERR-NOT-611`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-405",
+                  "message": "La colaboradora no fue encontrada"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Postulación duplicada, proyecto finalizado o búsqueda cerrada. Códigos posibles: `ERR-EST-1008`, `ERR-EST-1005`, `ERR-EST-1006`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-EST-1008",
+                  "message": "Ya existe una postulación pendiente de DevNeko para el perfil: Desarrollo frontend"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/postulaciones/{postulacionId}": {
+      "patch": {
+        "tags": ["Postulaciones"],
+        "summary": "Aceptar o rechazar una postulación",
+        "description": "El colectivo resuelve una postulación `pendiente`.\n\n- **`aceptada`**: se crea automáticamente la colaboración (respetando el cupo del perfil, `cantidadMaxima`) y recién después se marca la postulación como aceptada. Si la creación falla (cupo completo, proyecto finalizado) la postulación **sigue pendiente**.\n- **`rechazada`**: solo cambia el estado.\n\nUna postulación ya resuelta no se puede volver a resolver.",
+        "parameters": [
+          {
+            "name": "postulacionId",
+            "in": "path",
+            "required": true,
+            "description": "Id de la postulación",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostulacionResolucionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Postulación resuelta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PostulacionResuelta"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta el estado o es inválido. Códigos posibles: `ERR-VAL-1003`, `ERR-VAL-1004`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-1003",
+                  "message": "El estado de la postulación es requerido"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la postulación (o, al aceptar, la persona o el proyecto asociados). Códigos posibles: `ERR-NOT-1009`, `ERR-NOT-405`, `ERR-NOT-108`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-1009",
+                  "message": "La postulacion id : 6acfd66264d02459ba8dc6a2 no fue encontrada"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "La postulación ya fue resuelta, o no se pudo crear la colaboración al aceptar. Códigos posibles: `ERR-EST-1010`, `ERR-EST-507`, `ERR-EST-505`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-EST-1010",
+                  "message": "La Postulacion ya fue resuelta, asegurese de resolver postuaciones con estado PENDIENTE"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colaboradoras/{id}/postulaciones": {
+      "get": {
+        "tags": ["Postulaciones"],
+        "summary": "Listar las postulaciones de una colaboradora",
+        "description": "Todas las postulaciones de la persona, en cualquier estado.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Id de la colaboradora",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Postulaciones de la colaboradora (vacío si no tiene ninguna).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PostulacionDePersona"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la colaboradora. Códigos posibles: `ERR-NOT-405`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-405",
+                  "message": "La colaboradora no fue encontrada"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colectivos/{colectivoId}/postulaciones": {
+      "get": {
+        "tags": ["Postulaciones"],
+        "summary": "Listar las postulaciones recibidas por un colectivo",
+        "description": "Postulaciones a los proyectos del colectivo, con los datos públicos de quien se postula. Se puede filtrar por estado.",
+        "parameters": [
+          {
+            "name": "colectivoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del colectivo",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "description": "Filtra por estado. No se valida: un valor desconocido devuelve una lista vacía.",
+            "schema": {
+              "$ref": "#/components/schemas/EstadoPostulacion"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Postulaciones del colectivo (vacío si no hay ninguna).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PostulacionDeColectivo"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el colectivo. Códigos posibles: `ERR-NOT-305`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-305",
+                  "message": "El colectivo de id 6acfd66264d02459ba8dc6a2 no fue encontrado"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/proyectos/{proyectoId}/logros/{logroId}": {
+      "get": {
+        "tags": ["Logros"],
+        "summary": "Obtener un logro",
+        "parameters": [
+          {
+            "name": "proyectoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "logroId",
+            "in": "path",
+            "required": true,
+            "description": "Id del logro",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Logro encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Logro"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto o el logro. Códigos posibles: `ERR-NOT-108`, `ERR-NOT-114`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["Logros"],
+        "summary": "Modificar un logro",
+        "description": "Modificación parcial. Si cambia el porcentaje, el total del proyecto (contando el valor nuevo en lugar del anterior) no puede superar 100%.",
+        "parameters": [
+          {
+            "name": "proyectoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "logroId",
+            "in": "path",
+            "required": true,
+            "description": "Id del logro",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogroUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logro actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Logro"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos, proyecto finalizado o el total supera 100%. Códigos posibles: `ERR-VAL-901`, `ERR-VAL-902`, `ERR-VAL-903`, `ERR-EST-109`, `ERR-EST-113`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-901",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto o el logro. Códigos posibles: `ERR-NOT-108`, `ERR-NOT-114`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token o es inválido."
+          },
+          "403": {
+            "description": "Solo el colectivo dueño del proyecto puede cargar, editar o borrar sus logros."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": ["Logros"],
+        "summary": "Eliminar un logro",
+        "parameters": [
+          {
+            "name": "proyectoId",
+            "in": "path",
+            "required": true,
+            "description": "Id del proyecto",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          },
+          {
+            "name": "logroId",
+            "in": "path",
+            "required": true,
+            "description": "Id del logro",
+            "schema": {
+              "type": "string",
+              "example": "6acfd66264d02459ba8dc6a2"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Logro eliminado (se devuelve el logro borrado)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Logro"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "El proyecto está finalizado. Códigos posibles: `ERR-EST-109`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-EST-109",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe el proyecto o el logro. Códigos posibles: `ERR-NOT-108`, `ERR-NOT-114`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-NOT-108",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token o es inválido."
+          },
+          "403": {
+            "description": "Solo el colectivo dueño del proyecto puede cargar, editar o borrar sus logros."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/colaboraciones/{id}/denuncia": {
+      "post": {
+        "tags": ["Denuncias"],
+        "summary": "Registra una denuncia contra el colectivo asociado a una colaboración",
+        "description": "Permite que una persona que haya participado en un proyecto con la organización denuncie a la misma. El colectivo denunciado se deduce automáticamente de la colaboración.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID de la colaboración desde la que se origina la denuncia.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DenunciaInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Denuncia registrada con éxito.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Denuncia"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Error de validación o la colaboración no acredita participación.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la colaboración o el colectivo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Ya existe una denuncia registrada para esta colaboración.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token o es inválido."
+          },
+          "403": {
+            "description": "Solo puede denunciar la persona colaboradora que participó de esa colaboración."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/admin/denuncias": {
+      "get": {
+        "tags": ["Denuncias"],
+        "summary": "Lista global de denuncias (Administración)",
+        "description": "Devuelve todas las denuncias registradas a través de los colectivos, optimizado mediante agregación.",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "description": "Filtrar por estado de denuncia.",
+            "schema": {
+              "$ref": "#/components/schemas/EstadoDenuncia"
+            }
+          },
+          {
+            "name": "colectivoId",
+            "in": "query",
+            "required": false,
+            "description": "Solo las denuncias a ese colectivo",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listado de denuncias.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DenunciaAdmin"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/denuncias/{id}": {
+      "get": {
+        "tags": ["Denuncias"],
+        "summary": "Detalle administrativo de una denuncia",
+        "description": "Devuelve la denuncia y la colaboración asociada completa para que la administración pueda contactar a la persona. `colectivoActivo` es false si el colectivo denunciado ya fue dado de baja.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID de la denuncia.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Detalle de la denuncia con su colaboración asociada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/DenunciaAdmin"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "colectivoActivo": {
+                          "type": "boolean",
+                          "example": true
+                        },
+                        "colaboracion": {
+                          "type": "object",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Denuncia no encontrada."
+          }
+        }
+      }
+    },
+    "/admin/denuncias/{id}/estado": {
+      "patch": {
+        "tags": ["Denuncias"],
+        "summary": "Actualizar estado administrativo de una denuncia",
+        "description": "Permite transicionar el estado de la denuncia a en_revision, resuelta o descartada.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID de la denuncia.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DenunciaEstadoInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estado de la denuncia actualizado."
+          },
+          "400": {
+            "description": "Estado inválido o faltante."
+          },
+          "404": {
+            "description": "Denuncia no encontrada."
+          }
+        }
+      }
+    },
+    "/valoraciones": {
+      "post": {
+        "tags": ["Valoraciones"],
+        "summary": "Registra una valoración sobre una colaboración finalizada",
+        "description": "Permite calificar a la contraparte de una colaboración concluida (el proyecto finalizó o la colaboración fue dada de baja). Cada parte puede calificar como máximo una vez. Autor y destinatario se calculan internamente.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValoracionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Valoración registrada exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Valoracion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos de entrada inválidos, colaboración no finalizada o valoración ya existente de esta parte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Colaboración no encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Falta el token o es inválido."
+          },
+          "403": {
+            "description": "La cuenta no es la persona ni el colectivo de esa colaboración."
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ]
+      }
+    },
+    "/personaColaboradora/{personaColaboradoraId}/valoraciones": {
+      "get": {
+        "tags": ["Valoraciones"],
+        "summary": "Historial público de valoraciones de una colaboradora",
+        "description": "Devuelve las valoraciones recibidas por la persona colaboradora (evaluadas por colectivos).",
+        "parameters": [
+          {
+            "name": "personaColaboradoraId",
+            "in": "path",
+            "required": true,
+            "description": "ID de la persona colaboradora",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direccion",
+            "in": "query",
+            "required": false,
+            "description": "Filtro de dirección: 'recibidas' (default), 'emitidas', o 'todas'",
+            "schema": {
+              "type": "string",
+              "enum": ["recibidas", "emitidas", "todas"],
+              "default": "recibidas"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de valoraciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ValoracionPublica"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Persona colaboradora no encontrada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/colectivo/{colectivoId}/valoraciones": {
+      "get": {
+        "tags": ["Valoraciones"],
+        "summary": "Historial público de valoraciones de un colectivo",
+        "description": "Devuelve las valoraciones recibidas por el colectivo (evaluadas por colaboradoras).",
+        "parameters": [
+          {
+            "name": "colectivoId",
+            "in": "path",
+            "required": true,
+            "description": "ID del colectivo",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "direccion",
+            "in": "query",
+            "required": false,
+            "description": "Filtro de dirección: 'recibidas' (default), 'emitidas', o 'todas'",
+            "schema": {
+              "type": "string",
+              "enum": ["recibidas", "emitidas", "todas"],
+              "default": "recibidas"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de valoraciones",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ValoracionPublica"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Colectivo no encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/estadisticas": {
+      "get": {
+        "tags": ["Estadísticas"],
+        "summary": "Ver estadísticas de la plataforma",
+        "description": "Resumen de colaboraciones, colectivos, proyectos (con sus postulaciones) y personas colaboradoras.\n\n**Límite de uso:** 5 peticiones cada 20 minutos por IP. Se puede omitir enviando la API key (header `x-api-key` o query `apiKey`) con el valor de `MI_API_KEY` del `.env`.",
+        "security": [
+          {},
+          {
+            "ApiKeyHeader": []
+          },
+          {
+            "ApiKeyQuery": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Estadísticas generales.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Estadisticas"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Se superó el límite de peticiones. Cuerpo distinto al estándar de `Error`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorRateLimit"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error interno no controlado (`ERR-CSR-500`). También ocurre si un id de la ruta no tiene formato de ObjectId.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reportes": {
+      "post": {
+        "tags": ["Reportes"],
+        "summary": "Reportar un problema de la plataforma (público)",
+        "description": "Lo puede mandar cualquiera, sin cuenta. Límite: 5 pedidos cada 20 minutos por IP.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReporteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Reporte guardado con estado nuevo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reporte"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Datos inválidos. Códigos posibles: `ERR-VAL-1501`, `ERR-VAL-1502`, `ERR-VAL-1503`, `ERR-VAL-1504`, `ERR-VAL-001`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-VAL-1502",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Demasiados reportes desde esta IP. Código: `ERR-LIM-001`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "example": {
+                  "code": "ERR-LIM-001",
+                  "message": "Descripción del error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/reportes": {
+      "get": {
+        "tags": ["Reportes"],
+        "summary": "Lista de reportes (Administración)",
+        "description": "Del más nuevo al más viejo. Todavía sin protección (falta la autenticación).",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["nuevo", "en_revision", "resuelto"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de reportes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Reporte"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR-VAL-1505 estado inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/reportes/{id}": {
+      "get": {
+        "tags": ["Reportes"],
+        "summary": "Detalle de un reporte (Administración)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "El reporte",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reporte"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ERR-NOT-1506 no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/reportes/{id}/estado": {
+      "patch": {
+        "tags": ["Reportes"],
+        "summary": "Cambiar el estado de un reporte (Administración)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["estado"],
+                "properties": {
+                  "estado": {
+                    "type": "string",
+                    "enum": ["nuevo", "en_revision", "resuelto"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "El reporte actualizado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Reporte"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "ERR-VAL-1505 estado inválido",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "ERR-NOT-1506 no existe",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

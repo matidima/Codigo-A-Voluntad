@@ -1,0 +1,37 @@
+{
+  "name": "dds-repo-base",
+  "version": "1.0.0",
+  "main": "index.js",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "start:backend": "npm start --workspace=backend",
+    "dev:backend": "npm run dev --workspace=backend",
+    "seed:backend": "npm run seed --workspace=backend",
+    "seed:backend:volumen": "npm run seed:volumen --workspace=backend",
+    "start:frontend": "npm run dev --workspace=packages/frontend",
+    "build:frontend": "npm run build --workspace=packages/frontend",
+    "start:dev": "concurrently \"npm run dev:backend\" \"npm run start:frontend\"",
+    "test:backend": "npm test --workspace=backend",
+    "test:frontend": "npm test --workspace=packages/frontend",
+    "lint": "eslint .",
+    "format": "prettier . --write",
+    "format:check": "prettier --check ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "",
+  "devDependencies": {
+    "@eslint/js": "^9.31.0",
+    "concurrently": "^9.2.0",
+    "eslint": "^9.31.0",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^16.3.0",
+    "prettier": "^3.6.2"
+  },
+  "dependencies": {
+    "node-cron": "^4.6.0"
+  }
+}

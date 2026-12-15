@@ -1,0 +1,4 @@
+/* Caja del widget de hCaptcha y su error */
+.captcha { display: grid; gap: var(--space-1); justify-items: start; padding: var(--space-3) var(--space-4); background: var(--color-surface); border: var(--border-thin); border-radius: var(--radius); width: fit-content; }
+
+.error { color: var(--color-danger); font-size: var(--text-small); font-weight: 600; margin: 0; }
